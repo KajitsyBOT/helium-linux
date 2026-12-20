@@ -8,4 +8,9 @@ sudo rm -rf /usr/local/lib/android \
             /usr/lib/jvm \
             /usr/lib/google-cloud-sdk \
             /usr/lib/dotnet \
-            /usr/share/swift
+            /usr/share/swift \
+            /opt/hostedtoolcache \
+            /usr/local/share/powershell \
+            /opt/az \
+            /usr/local/aws-cli || true
+df -h /
