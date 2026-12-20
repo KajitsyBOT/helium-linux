@@ -10,12 +10,17 @@ on:
         required: false
         type: boolean
         description: "Create a release after build is done"
-        default: false
+        default: true
       helium-ref:
         required: false
         type: string
         default: "main"
         description: "Git ref or commit SHA in Kajitsy/helium to build"
+  push:
+    branches:
+      - main
+    paths:
+      - "package/arch/TRIGGER"
 
 permissions:
   contents: write
@@ -32,14 +37,14 @@ jobs:
     secrets: inherit
     with:
       arch: ${{ matrix.arch }}
-      runs-on: ${{ inputs.runner }}
+      runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
       helium-ref: ${{ inputs.helium-ref || 'main' }}
 
   release:
     name: Create release
     runs-on: ubuntu-latest
     needs: build
-    if: ${{ inputs.do-release }}
+    if: ${{ github.event_name == 'push' || inputs.do-release }}
     steps:
       - uses: actions/checkout@v4
         with:
