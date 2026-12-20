@@ -11,6 +11,11 @@ on:
         type: boolean
         description: "Create a release after build is done"
         default: false
+      helium-ref:
+        required: false
+        type: string
+        default: "main"
+        description: "Git ref or commit SHA in Kajitsy/helium to build"
 
 permissions:
   contents: write
@@ -20,7 +25,7 @@ jobs:
     name: Build Helium binaries and AppImage
     strategy:
       matrix:
-        arch: [arm64, x86_64]
+        arch: [x86_64]
       max-parallel: 2
       fail-fast: true
     uses: ./.github/workflows/build-steps.yml
@@ -28,6 +33,7 @@ jobs:
     with:
       arch: ${{ matrix.arch }}
       runs-on: ${{ inputs.runner }}
+      helium-ref: ${{ inputs.helium-ref || 'main' }}
 
   release:
     name: Create release
@@ -40,4 +46,8 @@ jobs:
           submodules: true
           fetch-depth: 0
           fetch-tags: true
+      - name: Checkout helium-chromium at built SHA
+        run: |
+          git -C helium-chromium fetch --depth=1 origin "${{ needs.build.outputs.helium_sha }}"
+          git -C helium-chromium checkout FETCH_HEAD
       - uses: ./.github/actions/release
