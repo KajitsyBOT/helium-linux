@@ -32,6 +32,7 @@ fi
 
 # forward relevant envs when set
 _extra_env=()
+[ -n "${CI:-}" ] && _extra_env+=(-e CI)
 [ -n "${_prepare_only:-}" ] && _extra_env+=(-e "_prepare_only")
 [ -n "${_gha_final:-}" ] && _extra_env+=(-e _gha_final)
 [ -n "${_runner_environment:-}" ] && _extra_env+=(-e _runner_environment)
