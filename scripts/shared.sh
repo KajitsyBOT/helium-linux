@@ -134,13 +134,16 @@ write_gn_args() {
     mkdir -p "${_out_dir}"
 
     cat "${_main_repo}/flags.gn" "${_root_dir}/flags.linux.gn" | tee "${_out_dir}/args.gn"
+    if [ -n "${CI:-}" ]; then
+        sed -i 's/^symbol_level=.*/symbol_level=0/' "${_out_dir}/args.gn"
+    fi
     echo "target_cpu = \"$_build_arch\"" | tee -a "${_out_dir}/args.gn"
 
     if [ -n "${HELIUM_PGO_INSTRUMENT:-}" ]; then
         tee -a "${_out_dir}/args.gn" < "${_main_repo}/devutils/pgo/instrument.gn"
     elif [ -f "${_src_dir}/${_pgo_profile}" ]; then
         echo "pgo_data_path = \"//${_pgo_profile}\"" | tee -a "${_out_dir}/args.gn"
-    elif [ "$_has_pgo" != true ]; then
+    else
         echo "chrome_pgo_phase = 0" | tee -a "${_out_dir}/args.gn"
     fi
 
