@@ -10,6 +10,10 @@ inputs:
     description: "If 'true', this job is the last and should fail if it runs out of time"
     required: false
     default: "false"
+  has-out-cache:
+    description: "If 'true', download and import incremental out cache."
+    required: false
+    default: "false"
 
 outputs:
   status:
@@ -27,24 +31,54 @@ runs:
 
     - name: Load Docker image
       shell: bash
-      run: docker load -i /tmp/chromium-builder.tar
+      run: |
+        docker load -i /tmp/chromium-builder.tar
+        rm -f /tmp/chromium-builder.tar
 
     - name: Free up runner space
       if: runner.environment == 'github-hosted'
       shell: bash
       run: bash ./.github/scripts/cleanup.sh
 
-    - name: Download build cache
+    - name: Download src build cache
       if: ${{ inputs.prepare-only != 'true' }}
       uses: actions/download-artifact@v4
       with:
-        name: build-cache-${{ env.ARCH }}
+        name: build-src-${{ env.ARCH }}
         path: .github/cache/
 
-    - name: Import build cache
+    - name: Import src build cache
       if: ${{ inputs.prepare-only != 'true' }}
       shell: bash
-      run: bash ./.github/scripts/import-cache.sh
+      run: bash ./.github/scripts/import-cache.sh src
+
+    - name: Download out build cache
+      if: ${{ inputs.prepare-only != 'true' && inputs.has-out-cache == 'true' }}
+      uses: actions/download-artifact@v4
+      with:
+        name: build-out-${{ env.ARCH }}
+        path: .github/cache/
+
+    - name: Import out build cache
+      if: ${{ inputs.prepare-only != 'true' && inputs.has-out-cache == 'true' }}
+      shell: bash
+      run: bash ./.github/scripts/import-cache.sh out
+
+    - name: Configure swap for ThinLTO
+      if: ${{ inputs.prepare-only != 'true' && runner.environment == 'github-hosted' }}
+      shell: bash
+      run: |
+        avail_gb=$(df -BG --output=avail / | tail -1 | tr -dc '0-9')
+        echo "Available root disk space: ${avail_gb}G"
+        if [ "$avail_gb" -gt 22 ]; then
+          sudo fallocate -l 8G /swapfile_ci
+          sudo chmod 600 /swapfile_ci
+          sudo mkswap /swapfile_ci
+          sudo swapon /swapfile_ci
+          swapon --show
+        else
+          echo "Skipping swapfile creation: available disk ${avail_gb}G <= 22G"
+        fi
 
     - name: Run sccache-cache
       uses: mozilla-actions/sccache-action@v0.0.9
@@ -59,14 +93,54 @@ runs:
         _runner_environment: ${{ runner.environment }}
       run: bash ./scripts/docker-build.sh
 
-    - name: Export build cache
+    - name: Remove CI swapfile
+      if: ${{ always() && inputs.prepare-only != 'true' && runner.environment == 'github-hosted' }}
       shell: bash
-      run: bash ./.github/scripts/export-cache.sh
+      run: |
+        sudo swapoff /swapfile_ci 2>/dev/null || true
+        sudo rm -f /swapfile_ci
 
-    - name: Upload build cache
+    - name: Export src build cache
+      if: ${{ inputs.prepare-only == 'true' }}
+      shell: bash
+      run: bash ./.github/scripts/export-cache.sh src
+
+    - name: Upload src build cache
+      if: ${{ inputs.prepare-only == 'true' }}
       uses: actions/upload-artifact@v4
       with:
-        name: build-cache-${{ env.ARCH }}
-        path: .github/cache/build-cache-${{ env.ARCH }}.tar.zst
+        name: build-src-${{ env.ARCH }}
+        path: .github/cache/build-src-${{ env.ARCH }}.tar.zst
         if-no-files-found: error
+        compression-level: 0
+        overwrite: true
+
+    - name: Export out build cache
+      if: ${{ inputs.prepare-only != 'true' && steps.build.outputs.status == 'running' }}
+      shell: bash
+      run: bash ./.github/scripts/export-cache.sh out
+
+    - name: Upload out build cache
+      if: ${{ inputs.prepare-only != 'true' && steps.build.outputs.status == 'running' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: build-out-${{ env.ARCH }}
+        path: .github/cache/build-out-${{ env.ARCH }}.tar.zst
+        if-no-files-found: error
+        compression-level: 0
+        overwrite: true
+
+    - name: Export release build cache
+      if: ${{ inputs.prepare-only != 'true' && steps.build.outputs.status == 'completed' }}
+      shell: bash
+      run: bash ./.github/scripts/export-cache.sh release
+
+    - name: Upload release build cache
+      if: ${{ inputs.prepare-only != 'true' && steps.build.outputs.status == 'completed' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: build-release-out-${{ env.ARCH }}
+        path: .github/cache/build-release-out-${{ env.ARCH }}.tar.zst
+        if-no-files-found: error
+        compression-level: 0
         overwrite: true
