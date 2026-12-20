@@ -44,7 +44,7 @@ RUN mv /usr/bin/appimagetool-$(uname -m).AppImage /usr/bin/appimagetool
 RUN chmod +x /usr/bin/appimagetool
 
 # create builder user
-RUN groupadd -g ${GID} builder && useradd -d /home/builder -g ${GID} -u ${UID} -m builder
+RUN if ! getent group "${GID}" >/dev/null; then groupadd -g "${GID}" builder; fi && useradd -d /home/builder -g "${GID}" -u "${UID}" -m builder
 
 USER builder
 
