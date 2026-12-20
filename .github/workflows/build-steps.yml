@@ -13,6 +13,14 @@ on:
       runs-on:
         required: true
         type: string
+      helium-ref:
+        required: false
+        type: string
+        default: "main"
+    outputs:
+      helium_sha:
+        description: "Resolved Kajitsy/helium SHA"
+        value: ${{ jobs.prep.outputs.helium_sha }}
 
 permissions:
   contents: read
@@ -24,10 +32,19 @@ jobs:
   prep:
     name: Prepare resources
     runs-on: ${{ inputs.runs-on }}
+    outputs:
+      helium_sha: ${{ steps.helium_ref.outputs.sha }}
     steps:
       - name: Clone repository
         uses: actions/checkout@v4
         with: { submodules: true }
+
+      - name: Checkout Kajitsy/helium ref
+        id: helium_ref
+        run: |
+          git -C helium-chromium fetch --depth=1 origin "${{ inputs.helium-ref }}"
+          git -C helium-chromium checkout FETCH_HEAD
+          echo "sha=$(git -C helium-chromium rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -63,125 +80,224 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { submodules: true }
+      - name: Checkout helium-chromium at resolved SHA
+        run: |
+          git -C helium-chromium fetch --depth=1 origin "${{ needs.prep.outputs.helium_sha }}"
+          git -C helium-chromium checkout FETCH_HEAD
       - uses: ./.github/actions/build
         id: build
+        with:
+          has-out-cache: false
 
   build_part_02:
     runs-on: ${{ inputs.runs-on }}
     if: needs.build_part_01.outputs.status == 'running'
-    needs: build_part_01
+    needs: [prep, build_part_01]
     outputs:
       status: ${{ steps.build.outputs.status }}
     steps:
       - uses: actions/checkout@v4
         with: { submodules: true }
+      - name: Checkout helium-chromium at resolved SHA
+        run: |
+          git -C helium-chromium fetch --depth=1 origin "${{ needs.prep.outputs.helium_sha }}"
+          git -C helium-chromium checkout FETCH_HEAD
       - uses: ./.github/actions/build
         id: build
+        with:
+          has-out-cache: true
 
   build_part_03:
     runs-on: ${{ inputs.runs-on }}
     if: needs.build_part_02.outputs.status == 'running'
-    needs: build_part_02
+    needs: [prep, build_part_02]
     outputs:
       status: ${{ steps.build.outputs.status }}
     steps:
       - uses: actions/checkout@v4
         with: { submodules: true }
+      - name: Checkout helium-chromium at resolved SHA
+        run: |
+          git -C helium-chromium fetch --depth=1 origin "${{ needs.prep.outputs.helium_sha }}"
+          git -C helium-chromium checkout FETCH_HEAD
       - uses: ./.github/actions/build
         id: build
+        with:
+          has-out-cache: true
 
   build_part_04:
     runs-on: ${{ inputs.runs-on }}
     if: needs.build_part_03.outputs.status == 'running'
-    needs: build_part_03
+    needs: [prep, build_part_03]
     outputs:
       status: ${{ steps.build.outputs.status }}
     steps:
       - uses: actions/checkout@v4
         with: { submodules: true }
+      - name: Checkout helium-chromium at resolved SHA
+        run: |
+          git -C helium-chromium fetch --depth=1 origin "${{ needs.prep.outputs.helium_sha }}"
+          git -C helium-chromium checkout FETCH_HEAD
       - uses: ./.github/actions/build
         id: build
+        with:
+          has-out-cache: true
 
   build_part_05:
     runs-on: ${{ inputs.runs-on }}
     if: needs.build_part_04.outputs.status == 'running'
-    needs: build_part_04
+    needs: [prep, build_part_04]
     outputs:
       status: ${{ steps.build.outputs.status }}
     steps:
       - uses: actions/checkout@v4
         with: { submodules: true }
+      - name: Checkout helium-chromium at resolved SHA
+        run: |
+          git -C helium-chromium fetch --depth=1 origin "${{ needs.prep.outputs.helium_sha }}"
+          git -C helium-chromium checkout FETCH_HEAD
       - uses: ./.github/actions/build
         id: build
+        with:
+          has-out-cache: true
 
   build_part_06:
     runs-on: ${{ inputs.runs-on }}
     if: needs.build_part_05.outputs.status == 'running'
-    needs: build_part_05
+    needs: [prep, build_part_05]
     outputs:
       status: ${{ steps.build.outputs.status }}
     steps:
       - uses: actions/checkout@v4
         with: { submodules: true }
+      - name: Checkout helium-chromium at resolved SHA
+        run: |
+          git -C helium-chromium fetch --depth=1 origin "${{ needs.prep.outputs.helium_sha }}"
+          git -C helium-chromium checkout FETCH_HEAD
       - uses: ./.github/actions/build
         id: build
+        with:
+          has-out-cache: true
 
   build_part_07:
     runs-on: ${{ inputs.runs-on }}
     if: needs.build_part_06.outputs.status == 'running'
-    needs: build_part_06
+    needs: [prep, build_part_06]
     outputs:
       status: ${{ steps.build.outputs.status }}
     steps:
       - uses: actions/checkout@v4
         with: { submodules: true }
+      - name: Checkout helium-chromium at resolved SHA
+        run: |
+          git -C helium-chromium fetch --depth=1 origin "${{ needs.prep.outputs.helium_sha }}"
+          git -C helium-chromium checkout FETCH_HEAD
       - uses: ./.github/actions/build
         id: build
+        with:
+          has-out-cache: true
 
   build_part_08:
     runs-on: ${{ inputs.runs-on }}
     if: needs.build_part_07.outputs.status == 'running'
-    needs: build_part_07
+    needs: [prep, build_part_07]
     outputs:
       status: ${{ steps.build.outputs.status }}
     steps:
       - uses: actions/checkout@v4
         with: { submodules: true }
+      - name: Checkout helium-chromium at resolved SHA
+        run: |
+          git -C helium-chromium fetch --depth=1 origin "${{ needs.prep.outputs.helium_sha }}"
+          git -C helium-chromium checkout FETCH_HEAD
       - uses: ./.github/actions/build
         id: build
+        with:
+          has-out-cache: true
 
   build_part_09:
     runs-on: ${{ inputs.runs-on }}
     if: needs.build_part_08.outputs.status == 'running'
-    needs: build_part_08
+    needs: [prep, build_part_08]
     outputs:
       status: ${{ steps.build.outputs.status }}
     steps:
       - uses: actions/checkout@v4
         with: { submodules: true }
+      - name: Checkout helium-chromium at resolved SHA
+        run: |
+          git -C helium-chromium fetch --depth=1 origin "${{ needs.prep.outputs.helium_sha }}"
+          git -C helium-chromium checkout FETCH_HEAD
       - uses: ./.github/actions/build
         id: build
+        with:
+          has-out-cache: true
 
   build_part_10:
     runs-on: ${{ inputs.runs-on }}
     if: needs.build_part_09.outputs.status == 'running'
-    needs: build_part_09
+    needs: [prep, build_part_09]
     steps:
       - uses: actions/checkout@v4
         with: { submodules: true }
+      - name: Checkout helium-chromium at resolved SHA
+        run: |
+          git -C helium-chromium fetch --depth=1 origin "${{ needs.prep.outputs.helium_sha }}"
+          git -C helium-chromium checkout FETCH_HEAD
       - uses: ./.github/actions/build
-        with: { final: true }
+        with:
+          has-out-cache: true
+          final: true
 
   package:
     runs-on: ${{ inputs.runs-on }}
-    if: ${{ !cancelled() && !failure()
-            && contains(fromJSON('["success", "skipped"]'),
-                        needs.build_part_10.result) }}
-    needs: build_part_10
+    if: ${{ !cancelled() && !failure() && needs.prep.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.build_part_10.result) }}
+    needs: [prep, build_part_10]
     steps:
       - uses: actions/checkout@v4
         with: { submodules: true }
+      - name: Checkout helium-chromium at resolved SHA
+        run: |
+          git -C helium-chromium fetch --depth=1 origin "${{ needs.prep.outputs.helium_sha }}"
+          git -C helium-chromium checkout FETCH_HEAD
       - uses: ./.github/actions/package
         with:
           private_key: ${{ secrets.GPG_PRIVATE_KEY }}
           passphrase: ${{ secrets.GPG_PASSPHRASE }}
+
+  package_arch:
+    name: Package Arch Linux (.pkg.tar.zst)
+    runs-on: ${{ inputs.runs-on }}
+    needs: [prep, package]
+    if: ${{ inputs.arch == 'x86_64' }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: true }
+
+      - name: Checkout helium-chromium at resolved SHA
+        run: |
+          git -C helium-chromium fetch --depth=1 origin "${{ needs.prep.outputs.helium_sha }}"
+          git -C helium-chromium checkout FETCH_HEAD
+
+      - name: Get version info
+        id: version
+        run: |
+          helium_version=$(python3 "helium-chromium/utils/helium_version.py" --tree "helium-chromium/" --platform-tree "." --print)
+          echo "version=${helium_version}" >> "$GITHUB_OUTPUT"
+
+      - name: Download tar.xz artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: helium-${{ steps.version.outputs.version }}-${{ env.ARCH }}-linux
+          path: /tmp/arch-src
+
+      - name: Build Arch Linux package
+        run: bash ./package/arch/build-arch-pkg.sh "${{ steps.version.outputs.version }}" "/tmp/arch-src" "${{ github.workspace }}/arch-out"
+
+      - name: Upload Arch Linux package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: helium-${{ steps.version.outputs.version }}-${{ env.ARCH }}-arch
+          path: arch-out/*.pkg.tar.zst
+          if-no-files-found: error
+          compression-level: 0
